@@ -25,10 +25,10 @@ chmod +x sysnova_mac.sh
 
 *Los reportes se guardan en \sysnova-poc\anvil-api\reports
 
-Wazuh:      https://localhost:8443  (admin / SecretPassword)"
-n8n:        http://localhost:5678"
-DFIR-IRIS:  https://localhost:8444  (administrator)"
-GLPI:       http://localhost:8080   (glpi / glpi)"
+Wazuh: https://localhost:8443 (admin / SecretPassword)
+n8n: http://localhost:5678
+DFIR-IRIS: https://localhost:8444 (administrator)
+GLPI: http://localhost:8080 (glpi / glpi)
 
 ## Configuración de APIs y Tokens (única vez, ~3 minutos)
 
