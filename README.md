@@ -16,7 +16,7 @@ Ecosistema SOAR y bitácora operativa **100% gratuito en licencias ($0 MXN)** de
 
 ### En macOS / Linux
 ```bash
-git clone URL_DE_TU_REPOSITORIO sysnova-poc
+git clone https://github.com/SysNova-U/SysNova-Ops sysnova-poc
 cd sysnova-poc
 chmod +x sysnova_mac.sh
 ./sysnova_mac.sh install
