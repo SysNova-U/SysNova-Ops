@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<nmaprun scanner="nmap" args="nmap -sV -oX scan.xml 192.168.10.25" start="1764691200" version="7.94">
+  <host>
+    <status state="up" reason="syn-ack"/>
+    <address addr="192.168.10.25" addrtype="ipv4"/>
+    <hostnames><hostname name="srv-pagos.haak-demo.local" type="PTR"/></hostnames>
+    <ports>
+      <port protocol="tcp" portid="22">
+        <state state="open" reason="syn-ack"/>
+        <service name="ssh" product="OpenSSH" version="7.4" extrainfo="CVE-2018-15473"/>
+      </port>
+      <port protocol="tcp" portid="80">
+        <state state="open" reason="syn-ack"/>
+        <service name="http" product="Apache httpd" version="2.4.49" extrainfo="CVE-2021-41773"/>
+      </port>
+      <port protocol="tcp" portid="3306">
+        <state state="open" reason="syn-ack"/>
+        <service name="mysql" product="MySQL" version="5.7.33"/>
+      </port>
+    </ports>
+  </host>
+</nmaprun>

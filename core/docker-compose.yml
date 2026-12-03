@@ -1,0 +1,60 @@
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: sysnova-n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - N8N_SECURE_COOKIE=false
+      - WEBHOOK_URL=http://host.docker.internal:5678/
+      - GENERIC_TIMEZONE=America/Mexico_City
+      - TZ=America/Mexico_City
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+  glpi-db:
+    image: mysql:8.4
+    container_name: sysnova-glpi-db
+    restart: unless-stopped
+    environment:
+      - MYSQL_RANDOM_ROOT_PASSWORD=yes
+      - MYSQL_DATABASE=glpi
+      - MYSQL_USER=glpi
+      - MYSQL_PASSWORD=glpi_poc_pass
+    volumes:
+      - glpi_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "glpi", "-pglpi_poc_pass"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  glpi:
+    image: glpi/glpi:latest
+    container_name: sysnova-glpi
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      - GLPI_DB_HOST=glpi-db
+      - GLPI_DB_PORT=3306
+      - GLPI_DB_NAME=glpi
+      - GLPI_DB_USER=glpi
+      - GLPI_DB_PASSWORD=glpi_poc_pass
+    depends_on:
+      glpi-db:
+        condition: service_healthy
+    volumes:
+      - glpi_data:/var/glpi
+
+volumes:
+  n8n_data:
+  glpi_db_data:
+  glpi_data:

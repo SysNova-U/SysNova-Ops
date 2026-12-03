@@ -1,0 +1,206 @@
+{
+  "name": "SysNova PoC - 1. Wazuh SOAR (HU-01 y HU-02)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "wazuh-alerts",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "11111111-1111-4111-8111-111111111101",
+      "name": "Webhook Wazuh",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "sysnova-wazuh-alerts"
+    },
+    {
+      "parameters": {
+        "jsCode": "// === CONFIGURACION: PEGA TUS 3 TOKENS AQUI ===\nconst IRIS_API_KEY = \"PEGA_TU_IRIS_API_KEY\";\nconst GLPI_APP_TOKEN = \"PEGA_TU_GLPI_APP_TOKEN\";\nconst GLPI_USER_TOKEN = \"PEGA_TU_GLPI_USER_TOKEN\";\nconst UMBRAL_SEVERIDAD = 7;\n// =============================================\n\nconst inicio_ms = Date.now();\nconst incoming = $input.first().json;\nconst body = incoming.body || incoming;\nconst raw = body.all_fields || body;\n\nconst level = Number(raw.rule?.level ?? body.severity ?? 0);\nconst rule_id = String(raw.rule?.id ?? body.rule_id ?? \"N/A\");\nconst description = String(raw.rule?.description ?? body.title ?? \"Alerta de seguridad Wazuh\");\nconst host = String(raw.agent?.name ?? raw.manager?.name ?? \"wazuh-manager\");\nconst timestamp = String(raw.timestamp ?? body.timestamp ?? new Date().toISOString());\nconst full_log = String(raw.full_log ?? body.text ?? JSON.stringify(body));\nconst alert_id = String(raw.id ?? body.id ?? inicio_ms);\n\n// Deduplicacion en ventana de 60 segundos\nconst staticData = $getWorkflowStaticData('global');\nstaticData.seen = staticData.seen || {};\nfor (const [k, ts] of Object.entries(staticData.seen)) {\n  if (inicio_ms - ts > 60000) delete staticData.seen[k];\n}\n\nconst dedupKey = `${rule_id}|${host}|${full_log.slice(0, 120)}`;\nlet escalar = false;\nlet duplicado = false;\nlet motivo = \"\";\n\nif (level < UMBRAL_SEVERIDAD) {\n  motivo = `Descartado: severidad ${level} menor al umbral (${UMBRAL_SEVERIDAD})`;\n} else if (staticData.seen[dedupKey]) {\n  duplicado = true;\n  motivo = \"Suprimido: alerta critica duplicada en ventana de 60s\";\n} else {\n  staticData.seen[dedupKey] = inicio_ms;\n  escalar = true;\n  motivo = \"Escalado: alerta critica validada\";\n}\n\nconst glpi_urgency = level >= 10 ? 5 : 4;\nconst case_name = `[Wazuh L${level}] Regla ${rule_id}: ${description}`.slice(0, 120);\nconst case_description = [\n  `Origen: Wazuh SIEM -> n8n SOAR (SysNova Secure PoC)`,\n  `Host afectado: ${host}`,\n  `Regla Wazuh: ${rule_id} (Severidad: ${level}/15)`,\n  `Fecha/Hora evento: ${timestamp}`,\n  `Descripcion: ${description}`,\n  `Log original: ${full_log}`\n].join(\"\\n\");\n\nreturn [{\n  json: {\n    iris_api_key: IRIS_API_KEY,\n    glpi_app_token: GLPI_APP_TOKEN,\n    glpi_user_token: GLPI_USER_TOKEN,\n    inicio_ms,\n    alert_id,\n    rule_id,\n    level,\n    host,\n    timestamp,\n    description,\n    full_log,\n    escalar,\n    duplicado,\n    motivo,\n    glpi_urgency,\n    soc_id: `WAZUH-${rule_id}-${String(inicio_ms).slice(-6)}`,\n    case_name,\n    case_description\n  }\n}];"
+      },
+      "id": "11111111-1111-4111-8111-111111111102",
+      "name": "Configuracion y Normalizacion",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-escalar",
+              "leftValue": "={{ $json.escalar }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "11111111-1111-4111-8111-111111111103",
+      "name": "Filtro Severidad >= 7",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [480, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $('Configuracion y Normalizacion').first().json;\nreturn [{\n  json: {\n    accion: d.duplicado ? 'DUPLICADO_SUPRIMIDO' : 'FALSO_POSITIVO_DESCARTADO',\n    motivo: d.motivo,\n    rule_id: d.rule_id,\n    level: d.level,\n    host: d.host,\n    latencia_ms: Date.now() - d.inicio_ms\n  }\n}];"
+      },
+      "id": "11111111-1111-4111-8111-111111111104",
+      "name": "Registro Descartado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 180]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://host.docker.internal:8444/manage/cases/add",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Configuracion y Normalizacion').first().json.iris_api_key }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ case_name: $('Configuracion y Normalizacion').first().json.case_name, case_description: $('Configuracion y Normalizacion').first().json.case_description, case_customer: 1, case_soc_id: $('Configuracion y Normalizacion').first().json.soc_id }) }}",
+        "options": {
+          "allowUnauthorizedCerts": true
+        }
+      },
+      "id": "11111111-1111-4111-8111-111111111105",
+      "name": "DFIR-IRIS Crear Caso",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, -100]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://host.docker.internal:8080/apirest.php/initSession",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "App-Token",
+              "value": "={{ $('Configuracion y Normalizacion').first().json.glpi_app_token }}"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'user_token ' + $('Configuracion y Normalizacion').first().json.glpi_user_token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "11111111-1111-4111-8111-111111111106",
+      "name": "GLPI Iniciar Sesion",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [980, -100]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8080/apirest.php/Ticket",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "App-Token",
+              "value": "={{ $('Configuracion y Normalizacion').first().json.glpi_app_token }}"
+            },
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI Iniciar Sesion').first().json.session_token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ input: { name: '[SysNova][IRIS #' + $('DFIR-IRIS Crear Caso').first().json.data.case_id + '] ' + $('Configuracion y Normalizacion').first().json.case_name, content: 'Ticket creado automaticamente por SysNova Secure.\\n\\nCaso DFIR-IRIS: #' + $('DFIR-IRIS Crear Caso').first().json.data.case_id + '\\nEnlace directo: https://localhost:8444/case?cid=' + $('DFIR-IRIS Crear Caso').first().json.data.case_id + '\\n\\n' + $('Configuracion y Normalizacion').first().json.case_description, status: 1, urgency: $('Configuracion y Normalizacion').first().json.glpi_urgency, priority: $('Configuracion y Normalizacion').first().json.glpi_urgency } }) }}",
+        "options": {}
+      },
+      "id": "11111111-1111-4111-8111-111111111107",
+      "name": "GLPI Crear Ticket",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1220, -100]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://host.docker.internal:8080/apirest.php/killSession",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "App-Token",
+              "value": "={{ $('Configuracion y Normalizacion').first().json.glpi_app_token }}"
+            },
+            {
+              "name": "Session-Token",
+              "value": "={{ $('GLPI Iniciar Sesion').first().json.session_token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "11111111-1111-4111-8111-111111111108",
+      "name": "GLPI Cerrar Sesion",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1460, -100]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $('Configuracion y Normalizacion').first().json;\nconst iris = $('DFIR-IRIS Crear Caso').first().json;\nconst glpi = $('GLPI Crear Ticket').first().json;\nreturn [{\n  json: {\n    accion: 'INCIDENTE_Y_TICKET_CREADOS',\n    rule_id: d.rule_id,\n    level: d.level,\n    iris_case_id: iris.data?.case_id,\n    glpi_ticket_id: glpi.id,\n    latencia_ms: Date.now() - d.inicio_ms\n  }\n}];"
+      },
+      "id": "11111111-1111-4111-8111-111111111109",
+      "name": "Resumen y Metrica",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1700, -100]
+    }
+  ],
+  "connections": {
+    "Webhook Wazuh": { "main": [[{ "node": "Configuracion y Normalizacion", "type": "main", "index": 0 }]] },
+    "Configuracion y Normalizacion": { "main": [[{ "node": "Filtro Severidad >= 7", "type": "main", "index": 0 }]] },
+    "Filtro Severidad >= 7": {
+      "main": [
+        [{ "node": "DFIR-IRIS Crear Caso", "type": "main", "index": 0 }],
+        [{ "node": "Registro Descartado", "type": "main", "index": 0 }]
+      ]
+    },
+    "DFIR-IRIS Crear Caso": { "main": [[{ "node": "GLPI Iniciar Sesion", "type": "main", "index": 0 }]] },
+    "GLPI Iniciar Sesion": { "main": [[{ "node": "GLPI Crear Ticket", "type": "main", "index": 0 }]] },
+    "GLPI Crear Ticket": { "main": [[{ "node": "GLPI Cerrar Sesion", "type": "main", "index": 0 }]] },
+    "GLPI Cerrar Sesion": { "main": [[{ "node": "Resumen y Metrica", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

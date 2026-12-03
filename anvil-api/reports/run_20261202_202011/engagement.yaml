@@ -1,0 +1,11 @@
+id: HK-2026-POC-001
+client:
+  name: Cliente Demo FinTech MX
+  contact: ciso@fintech-demo.mx
+scope: "Perimetro externo + servidor de pagos (PoC SysNova)"
+methodology: PTES
+period:
+  start: 2026-12-01
+  end: 2026-12-05
+analyst: Equipo SysNova (PoC Haak)
+language: es-MX

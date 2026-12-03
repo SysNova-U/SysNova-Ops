@@ -1,0 +1,9 @@
+services:
+  anvil-api:
+    build: .
+    container_name: sysnova-haak-anvil
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./reports:/app/reports

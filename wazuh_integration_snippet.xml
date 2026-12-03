@@ -1,0 +1,13 @@
+<!-- Integracion SysNova PoC: envio de alertas JSON hacia n8n -->
+  <integration>
+    <name>shuffle</name>
+    <hook_url>http://host.docker.internal:5678/webhook/wazuh-alerts</hook_url>
+    <level>3</level>
+    <alert_format>json</alert_format>
+  </integration>
+
+  <!-- Archivo de logs monitoreado para pruebas controladas en PoC -->
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/sysnova_test.log</location>
+  </localfile>

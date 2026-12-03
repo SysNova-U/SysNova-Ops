@@ -1,0 +1,136 @@
+{
+  "engagement": {
+    "id": "HK-2026-POC-001",
+    "client_name": "Cliente Demo FinTech MX",
+    "client_contact": "ciso@fintech-demo.mx",
+    "scope": "Perimetro externo + servidor de pagos (PoC SysNova)",
+    "methodology": "PTES",
+    "period_start": "2026-12-01",
+    "period_end": "2026-12-05",
+    "analyst": "Equipo SysNova (PoC Haak)",
+    "language": "es-MX"
+  },
+  "assets": [
+    {
+      "address": "192.168.10.25",
+      "hostname": "srv-pagos.haak-demo.local",
+      "os": null,
+      "ports": [
+        {
+          "number": 22,
+          "protocol": "tcp",
+          "state": "open",
+          "service": {
+            "name": "ssh",
+            "product": "OpenSSH",
+            "version": "7.4",
+            "extra_info": "CVE-2018-15473",
+            "cpe": null
+          },
+          "reason": "syn-ack"
+        },
+        {
+          "number": 80,
+          "protocol": "tcp",
+          "state": "open",
+          "service": {
+            "name": "http",
+            "product": "Apache httpd",
+            "version": "2.4.49",
+            "extra_info": "CVE-2021-41773",
+            "cpe": null
+          },
+          "reason": "syn-ack"
+        },
+        {
+          "number": 3306,
+          "protocol": "tcp",
+          "state": "open",
+          "service": {
+            "name": "mysql",
+            "product": "MySQL",
+            "version": "5.7.33",
+            "extra_info": null,
+            "cpe": null
+          },
+          "reason": "syn-ack"
+        }
+      ],
+      "tags": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "nmap-192.168.10.25-tcp-22",
+      "title": "Open port 22/tcp on 192.168.10.25 (ssh OpenSSH 7.4)",
+      "severity": "info",
+      "cvss": null,
+      "description": "Nmap detected port 22/tcp as open on srv-pagos.haak-demo.local.",
+      "impact": null,
+      "remediation": null,
+      "references": [],
+      "cve": [],
+      "cwe": [],
+      "asset": "srv-pagos.haak-demo.local",
+      "port": 22,
+      "protocol": "tcp",
+      "evidence": null,
+      "plugin_id": null,
+      "plugin_family": "port-scan",
+      "tool": "nmap",
+      "detected_at": "2026-12-02T20:20:11.323952Z",
+      "epss_score": null,
+      "epss_percentile": null,
+      "enriched": true
+    },
+    {
+      "id": "nmap-192.168.10.25-tcp-80",
+      "title": "Open port 80/tcp on 192.168.10.25 (http Apache httpd 2.4.49)",
+      "severity": "info",
+      "cvss": null,
+      "description": "Nmap detected port 80/tcp as open on srv-pagos.haak-demo.local.",
+      "impact": null,
+      "remediation": null,
+      "references": [],
+      "cve": [],
+      "cwe": [],
+      "asset": "srv-pagos.haak-demo.local",
+      "port": 80,
+      "protocol": "tcp",
+      "evidence": null,
+      "plugin_id": null,
+      "plugin_family": "port-scan",
+      "tool": "nmap",
+      "detected_at": "2026-12-02T20:20:11.323969Z",
+      "epss_score": null,
+      "epss_percentile": null,
+      "enriched": true
+    },
+    {
+      "id": "nmap-192.168.10.25-tcp-3306",
+      "title": "Open port 3306/tcp on 192.168.10.25 (mysql MySQL 5.7.33)",
+      "severity": "info",
+      "cvss": null,
+      "description": "Nmap detected port 3306/tcp as open on srv-pagos.haak-demo.local.",
+      "impact": null,
+      "remediation": null,
+      "references": [],
+      "cve": [],
+      "cwe": [],
+      "asset": "srv-pagos.haak-demo.local",
+      "port": 3306,
+      "protocol": "tcp",
+      "evidence": null,
+      "plugin_id": null,
+      "plugin_family": "port-scan",
+      "tool": "nmap",
+      "detected_at": "2026-12-02T20:20:11.323975Z",
+      "epss_score": null,
+      "epss_percentile": null,
+      "enriched": true
+    }
+  ],
+  "generated_at": "2026-12-02T20:20:11.323981Z",
+  "generator": "haak-anvil",
+  "generator_version": "0.2.0"
+}
