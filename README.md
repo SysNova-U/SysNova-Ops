@@ -68,4 +68,4 @@ Al instalar la PoC por primera vez, cada equipo genera sus propias llaves locale
 ### 4. Comprobación rápida
 - **Probar Flujo 2 (`Haak_Anvil`):** dentro del Flujo 2 en n8n pulsa **Execute workflow**. Si todos los nodos se ponen en verde, tus 3 tokens quedaron bien configurados y verás los reportes en `anvil-api/reports/`.
 - **Probar Flujo 1 (20 eventos reales):** ejecuta `.\run_poc_test.ps1` (Windows) o `./sysnova_mac.sh test` (macOS/Linux) y verifica los resultados en **n8n (Executions)**, **DFIR-IRIS (Manage cases)** y **GLPI (Tickets)**.
-*
+
